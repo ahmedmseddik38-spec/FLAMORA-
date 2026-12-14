@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/theme/app_theme.dart';
-import '../models/models.dart';
 import '../providers/app_state.dart';
 import '../widgets/common_widgets.dart';
 
