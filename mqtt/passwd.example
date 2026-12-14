@@ -1,0 +1,7 @@
+# Generate real hashed credentials with:
+#   mosquitto_passwd -c /mosquitto/config/passwd flamora_backend
+#   mosquitto_passwd -b /mosquitto/config/passwd SENSOR_001 <PROVISIONED_PASSWORD>
+#   mosquitto_passwd -b /mosquitto/config/passwd ROBOT_001 <PROVISIONED_PASSWORD>
+flamora_backend:REPLACE_WITH_MOSQUITTO_HASH
+SENSOR_001:REPLACE_WITH_MOSQUITTO_HASH
+ROBOT_001:REPLACE_WITH_MOSQUITTO_HASH
