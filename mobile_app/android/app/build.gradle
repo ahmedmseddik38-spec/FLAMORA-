@@ -18,6 +18,12 @@ android {
         versionName "1.0.0"
     }
 
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.debug
+        }
+    }
+
     compileOptions {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17
