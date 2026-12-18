@@ -41,23 +41,31 @@ async def ensure_demo_prototype_setup(db: AsyncSession, user: User) -> tuple[Apa
         await db.flush()
 
     room_res = await db.execute(select(Room).where(Room.apartment_id == apt.id))
-    room = room_res.scalars().first()
-    if not room:
-        room = Room(
-            apartment_id=apt.id,
-            room_code="ROOM_001",
-            name="غرفة المعيشة / Living Room",
-            marker_x=0.45,
-            marker_y=0.42,
-            marker_page=1,
-        )
-        db.add(room)
+    existing_rooms = list(room_res.scalars().all())
+    if not existing_rooms:
+        demo_rooms = [
+            ("ROOM_001", "Room 1 / غرفة 1", 0.28, 0.32),
+            ("ROOM_002", "Room 2 / غرفة 2", 0.68, 0.32),
+            ("ROOM_003", "Room 3 / غرفة 3", 0.28, 0.68),
+            ("ROOM_004", "Room 4 / غرفة 4", 0.68, 0.68),
+        ]
+        for code, rname, mx, my in demo_rooms:
+            r = Room(
+                apartment_id=apt.id,
+                room_code=code,
+                name=rname,
+                marker_x=mx,
+                marker_y=my,
+                marker_page=1,
+            )
+            db.add(r)
+            existing_rooms.append(r)
         await db.flush()
+    room = existing_rooms[0]
 
     sensor_res = await db.execute(select(Sensor).where(Sensor.apartment_id == apt.id))
-    sensor = sensor_res.scalars().first()
-    if not sensor:
-        _, cred_hash, hmac_secret = generate_device_credentials()
+    existing_sensors = list(sensor_res.scalars().all())
+    if not existing_sensors:
         demo_cfg = SensorThresholdConfig(
             smoke_warning=250.0,
             smoke_fire=450.0,
@@ -72,21 +80,25 @@ async def ensure_demo_prototype_setup(db: AsyncSession, user: User) -> tuple[Apa
             temp_fault_max_c=150.0,
             confirmation_readings_required=3,
         )
-        sensor = Sensor(
-            apartment_id=apt.id,
-            room_id=room.id,
-            device_code=f"SENSOR_{apt.id[:6].upper()}_001",
-            hardware_model="DEMO_SIMULATED_MULTI_SENSOR",
-            credential_hash=cred_hash,
-            hmac_secret=hmac_secret,
-            connection_status="ONLINE",
-            detection_status="NORMAL",
-            supports_co=True,
-            is_simulated=True,
-            config_json=demo_cfg.model_dump_json(),
-        )
-        db.add(sensor)
+        for idx, r in enumerate(existing_rooms, start=1):
+            _, cred_hash, hmac_secret = generate_device_credentials()
+            s = Sensor(
+                apartment_id=apt.id,
+                room_id=r.id,
+                device_code=f"SENSOR_{apt.id[:6].upper()}_{idx:03d}",
+                hardware_model="DEMO_SIMULATED_MULTI_SENSOR",
+                credential_hash=cred_hash,
+                hmac_secret=hmac_secret,
+                connection_status="ONLINE",
+                detection_status="NORMAL",
+                supports_co=True,
+                is_simulated=True,
+                config_json=demo_cfg.model_dump_json(),
+            )
+            db.add(s)
+            existing_sensors.append(s)
         await db.flush()
+    sensor = existing_sensors[0]
 
     robot_res = await db.execute(select(Robot).where(Robot.apartment_id == apt.id))
     robot = robot_res.scalars().first()

@@ -15,16 +15,23 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _urlCtrl;
+  late final TextEditingController _robotIpCtrl;
+  late final TextEditingController _smsPhoneCtrl;
 
   @override
   void initState() {
     super.initState();
-    _urlCtrl = TextEditingController(text: context.read<AppState>().api.baseUrl);
+    final st = context.read<AppState>();
+    _urlCtrl = TextEditingController(text: st.api.baseUrl);
+    _robotIpCtrl = TextEditingController(text: st.robotLocalIp);
+    _smsPhoneCtrl = TextEditingController(text: st.currentUser?.phone ?? '');
   }
 
   @override
   void dispose() {
     _urlCtrl.dispose();
+    _robotIpCtrl.dispose();
+    _smsPhoneCtrl.dispose();
     super.dispose();
   }
 
@@ -132,6 +139,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: Text(l.t('critical_alerts')),
                     value: user.criticalAlertsEnabled,
                     onChanged: (v) => state.updateNotificationPrefs(criticalAlertsEnabled: v),
+                  ),
+                  SwitchListTile(
+                    title: Text(l.t('sms_alerts')),
+                    value: user.smsAlertsEnabled,
+                    onChanged: (v) => state.updateNotificationPrefs(smsAlertsEnabled: v),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l.t('sms_note'),
+                            style: const TextStyle(color: AppTheme.mutedSlate, fontSize: 12)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _smsPhoneCtrl,
+                                keyboardType: TextInputType.phone,
+                                decoration: InputDecoration(labelText: l.t('sms_phone_label')),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: () async {
+                                await state.updateNotificationPrefs(phone: _smsPhoneCtrl.text.trim());
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(l.t('sms_saved'))),
+                                  );
+                                }
+                              },
+                              child: Text(l.t('save')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -245,14 +291,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l.t('backend_url'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                Row(
+                  children: [
+                    const Icon(Icons.wifi_rounded, color: AppTheme.warningAmber),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(l.t('wifi_ap_setup'),
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
+                Text(l.t('wifi_ap_desc'),
+                    style: const TextStyle(color: AppTheme.mutedSlate, fontSize: 12, height: 1.5)),
+                const SizedBox(height: 12),
+                Text(l.t('backend_url'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(child: TextField(controller: _urlCtrl)),
                     const SizedBox(width: 8),
                     ElevatedButton(
                       onPressed: () => state.setBackendUrl(_urlCtrl.text),
+                      child: Text(l.t('save')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(l.t('robot_local_ip'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: _robotIpCtrl)),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () => state.setRobotLocalIp(_robotIpCtrl.text),
                       child: Text(l.t('save')),
                     ),
                   ],

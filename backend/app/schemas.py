@@ -35,6 +35,7 @@ class UserUpdateRequest(BaseModel):
     sound_enabled: bool | None = None
     vibration_enabled: bool | None = None
     critical_alerts_enabled: bool | None = None
+    sms_alerts_enabled: bool | None = None
     fcm_token: str | None = None
 
 
@@ -48,6 +49,7 @@ class UserOut(BaseModel):
     sound_enabled: bool
     vibration_enabled: bool
     critical_alerts_enabled: bool
+    sms_alerts_enabled: bool
     role: str
     created_at: datetime
 

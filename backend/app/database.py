@@ -30,12 +30,18 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     # Import models so metadata is populated before creating tables.
-    from sqlalchemy import select
+    from sqlalchemy import select, text
     from app import models  # noqa: F401
     from app.security import hash_password
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        try:
+            await conn.execute(
+                text("ALTER TABLE users ADD COLUMN sms_alerts_enabled BOOLEAN NOT NULL DEFAULT 1")
+            )
+        except Exception:
+            pass
 
     # Seed pre-registered FLAMORA demo/test account if missing
     async with AsyncSessionLocal() as session:

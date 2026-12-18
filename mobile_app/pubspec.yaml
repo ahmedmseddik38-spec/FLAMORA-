@@ -24,6 +24,7 @@ dependencies:
   firebase_auth: ^5.3.3
   firebase_messaging: ^15.1.5
   flutter_local_notifications: ^18.0.1
+  audioplayers: 6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -34,3 +35,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/flamora_logo.png
+    - assets/sounds/fire_alarm.wav

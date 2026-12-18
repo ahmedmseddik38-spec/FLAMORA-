@@ -25,6 +25,11 @@ class AppState extends ChangeNotifier {
   bool isOfflineDemoSession = false;
   String? errorMessage;
 
+  // Configurable apartment dimensions for robot activation & local Wi-Fi robot IP
+  double apartmentLengthM = 12.0;
+  double apartmentWidthM = 10.0;
+  String robotLocalIp = '192.168.1.50';
+
   UserModel? currentUser;
   List<ApartmentModel> apartments = [];
   List<SensorModel> sensors = [];
@@ -47,6 +52,7 @@ class AppState extends ChangeNotifier {
   List<FireEventModel> get activeEvents =>
       events.where((e) => e.status == 'ACTIVE' || e.status == 'ESCALATED').toList();
   int get unreadNotificationsCount => notifications.where((n) => !n.isRead).length;
+  double get apartmentAreaSqM => apartmentLengthM * apartmentWidthM;
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -57,6 +63,9 @@ class AppState extends ChangeNotifier {
     if (savedUrl != null && savedUrl.isNotEmpty) {
       api.baseUrl = savedUrl;
     }
+    apartmentLengthM = prefs.getDouble('apt_length_m') ?? 12.0;
+    apartmentWidthM = prefs.getDouble('apt_width_m') ?? 10.0;
+    robotLocalIp = prefs.getString('robot_local_ip') ?? '192.168.1.50';
 
     final token = await _secure.read(key: 'auth_token');
     final offlineDemo = prefs.getBool('offline_demo_session') ?? false;
@@ -72,11 +81,17 @@ class AppState extends ChangeNotifier {
         await _secure.delete(key: 'auth_token');
         api.token = null;
         if (offlineDemo) {
-          _activateBuiltInDemoSession();
+          _activateBuiltInDemoSession(
+            savedPhone: prefs.getString('demo_phone'),
+            savedSmsEnabled: prefs.getBool('demo_sms_enabled'),
+          );
         }
       }
     } else if (offlineDemo) {
-      _activateBuiltInDemoSession();
+      _activateBuiltInDemoSession(
+        savedPhone: prefs.getString('demo_phone'),
+        savedSmsEnabled: prefs.getBool('demo_sms_enabled'),
+      );
     }
 
     await PushNotificationService.initialize(onToken: (fcmToken) async {
@@ -91,22 +106,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _activateBuiltInDemoSession() {
+  void _activateBuiltInDemoSession({String? savedPhone, bool? savedSmsEnabled}) {
     isOfflineDemoSession = true;
     simulationActive = true;
     currentUser = UserModel(
       id: 'demo-flamora-754',
       email: 'Flamora754@gmail.com',
       fullName: 'FLAMORA Owner',
-      phone: '+201000000000',
+      phone: savedPhone ?? '+201000000000',
       preferredLanguage: locale.languageCode,
       notificationsEnabled: true,
       soundEnabled: true,
       vibrationEnabled: true,
       criticalAlertsEnabled: true,
+      smsAlertsEnabled: savedSmsEnabled ?? true,
     );
     const aptId = 'APT_001';
-    const roomId = 'ROOM_001';
     apartments = [
       ApartmentModel(
         id: aptId,
@@ -117,29 +132,71 @@ class AppState extends ChangeNotifier {
         apartmentNumber: '101',
         floorNumber: '1',
         rooms: [
-          RoomModel(
-            id: roomId,
-            apartmentId: aptId,
-            roomCode: 'ROOM_001',
-            name: 'Room 1 (غرفة 1)',
-            markerX: 0.45,
-            markerY: 0.42,
-          ),
+          RoomModel(id: 'ROOM_001', apartmentId: aptId, roomCode: 'ROOM_001', name: 'Room 1', markerX: 0.28, markerY: 0.32),
+          RoomModel(id: 'ROOM_002', apartmentId: aptId, roomCode: 'ROOM_002', name: 'Room 2', markerX: 0.68, markerY: 0.32),
+          RoomModel(id: 'ROOM_003', apartmentId: aptId, roomCode: 'ROOM_003', name: 'Room 3', markerX: 0.28, markerY: 0.68),
+          RoomModel(id: 'ROOM_004', apartmentId: aptId, roomCode: 'ROOM_004', name: 'Room 4', markerX: 0.68, markerY: 0.68),
         ],
       ),
     ];
+    final now = DateTime.now();
     sensors = [
       SensorModel(
         id: 'SENSOR_001',
         apartmentId: aptId,
-        roomId: roomId,
+        roomId: 'ROOM_001',
         deviceCode: 'SENSOR_001',
         hardwareModel: 'ESP32_MULTI_DEMO',
         connectionStatus: 'ONLINE',
         detectionStatus: 'NORMAL',
-        lastCommunicationAt: DateTime.now(),
+        lastCommunicationAt: now,
         lastSmokeReading: 72.0,
         lastTempReading: 24.5,
+        lastCoReading: 3.0,
+        supportsCo: true,
+        isSimulated: true,
+      ),
+      SensorModel(
+        id: 'SENSOR_002',
+        apartmentId: aptId,
+        roomId: 'ROOM_002',
+        deviceCode: 'SENSOR_002',
+        hardwareModel: 'ESP32_MULTI_DEMO',
+        connectionStatus: 'ONLINE',
+        detectionStatus: 'NORMAL',
+        lastCommunicationAt: now,
+        lastSmokeReading: 68.0,
+        lastTempReading: 24.0,
+        lastCoReading: 2.0,
+        supportsCo: true,
+        isSimulated: true,
+      ),
+      SensorModel(
+        id: 'SENSOR_003',
+        apartmentId: aptId,
+        roomId: 'ROOM_003',
+        deviceCode: 'SENSOR_003',
+        hardwareModel: 'ESP32_MULTI_DEMO',
+        connectionStatus: 'ONLINE',
+        detectionStatus: 'NORMAL',
+        lastCommunicationAt: now,
+        lastSmokeReading: 64.0,
+        lastTempReading: 23.8,
+        lastCoReading: 2.5,
+        supportsCo: true,
+        isSimulated: true,
+      ),
+      SensorModel(
+        id: 'SENSOR_004',
+        apartmentId: aptId,
+        roomId: 'ROOM_004',
+        deviceCode: 'SENSOR_004',
+        hardwareModel: 'ESP32_MULTI_DEMO',
+        connectionStatus: 'ONLINE',
+        detectionStatus: 'NORMAL',
+        lastCommunicationAt: now,
+        lastSmokeReading: 70.0,
+        lastTempReading: 25.0,
         lastCoReading: 3.0,
         supportsCo: true,
         isSimulated: true,
@@ -150,11 +207,11 @@ class AppState extends ChangeNotifier {
         id: 'ROBOT_001',
         apartmentId: aptId,
         deviceCode: 'ROBOT_001',
-        localIp: '192.168.1.50',
+        localIp: robotLocalIp,
         connectionStatus: 'ONLINE',
         operationalStatus: 'IDLE',
-        currentTask: 'جاهز للاستجابة / Standing by',
-        lastCommunicationAt: DateTime.now(),
+        currentTask: 'جاهز للاستجابة (${apartmentLengthM.toStringAsFixed(1)}×${apartmentWidthM.toStringAsFixed(1)} م)',
+        lastCommunicationAt: now,
         isSimulated: true,
       ),
     ];
@@ -162,7 +219,7 @@ class AppState extends ChangeNotifier {
       EmergencyContactModel(
         id: 'CONTACT_001',
         apartmentId: aptId,
-        name: 'الدفاع المدني / Emergency Contact',
+        name: 'الدفاع المدني / Civil Defense',
         relationship: 'Emergency',
         phone: '180',
         priority: 1,
@@ -200,23 +257,60 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setRobotLocalIp(String ip) async {
+    robotLocalIp = ip.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('robot_local_ip', robotLocalIp);
+    if (robots.isNotEmpty && isOfflineDemoSession) {
+      final r = robots.first;
+      robots[0] = RobotModel(
+        id: r.id,
+        apartmentId: r.apartmentId,
+        deviceCode: r.deviceCode,
+        localIp: robotLocalIp,
+        connectionStatus: r.connectionStatus,
+        operationalStatus: r.operationalStatus,
+        currentTask: r.currentTask,
+        currentEventId: r.currentEventId,
+        lastCommunicationAt: r.lastCommunicationAt,
+        isSimulated: r.isSimulated,
+      );
+    }
+    notifyListeners();
+  }
+
+  Future<void> saveApartmentDimensions(double lengthM, double widthM) async {
+    apartmentLengthM = lengthM > 0 ? lengthM : 12.0;
+    apartmentWidthM = widthM > 0 ? widthM : 10.0;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('apt_length_m', apartmentLengthM);
+    await prefs.setDouble('apt_width_m', apartmentWidthM);
+    notifyListeners();
+  }
+
   Future<void> updateNotificationPrefs({
     bool? soundEnabled,
     bool? vibrationEnabled,
     bool? criticalAlertsEnabled,
+    bool? smsAlertsEnabled,
+    String? phone,
   }) async {
     if (isOfflineDemoSession && currentUser != null) {
       currentUser = UserModel(
         id: currentUser!.id,
         email: currentUser!.email,
         fullName: currentUser!.fullName,
-        phone: currentUser!.phone,
+        phone: phone ?? currentUser!.phone,
         preferredLanguage: currentUser!.preferredLanguage,
         notificationsEnabled: currentUser!.notificationsEnabled,
         soundEnabled: soundEnabled ?? currentUser!.soundEnabled,
         vibrationEnabled: vibrationEnabled ?? currentUser!.vibrationEnabled,
         criticalAlertsEnabled: criticalAlertsEnabled ?? currentUser!.criticalAlertsEnabled,
+        smsAlertsEnabled: smsAlertsEnabled ?? currentUser!.smsAlertsEnabled,
       );
+      final prefs = await SharedPreferences.getInstance();
+      if (phone != null) await prefs.setString('demo_phone', phone);
+      if (smsAlertsEnabled != null) await prefs.setBool('demo_sms_enabled', smsAlertsEnabled);
       notifyListeners();
       return;
     }
@@ -224,6 +318,8 @@ class AppState extends ChangeNotifier {
     if (soundEnabled != null) payload['sound_enabled'] = soundEnabled;
     if (vibrationEnabled != null) payload['vibration_enabled'] = vibrationEnabled;
     if (criticalAlertsEnabled != null) payload['critical_alerts_enabled'] = criticalAlertsEnabled;
+    if (smsAlertsEnabled != null) payload['sms_alerts_enabled'] = smsAlertsEnabled;
+    if (phone != null) payload['phone'] = phone;
     final updated = await api.updateProfile(payload);
     currentUser = UserModel.fromJson(updated);
     notifyListeners();
@@ -299,6 +395,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await PushNotificationService.stopFireAlarmSiren();
     _ws.disconnect();
     _pollFallbackTimer?.cancel();
     await _secure.delete(key: 'auth_token');
@@ -328,10 +425,14 @@ class AppState extends ChangeNotifier {
   void _handleWsEvent(String type, Map<String, dynamic> data) {
     if (type == 'notification') {
       final isAr = locale.languageCode == 'ar';
+      final isCrit = data['severity'] == 'FIRE_ALERT' || data['severity'] == 'ESCALATED';
+      if (isCrit) {
+        PushNotificationService.playFireAlarmSiren();
+      }
       PushNotificationService.showLocalCriticalBanner(
         title: isAr ? (data['title_ar'] ?? 'FLAMORA') : (data['title_en'] ?? 'FLAMORA'),
         body: isAr ? (data['body_ar'] ?? '') : (data['body_en'] ?? ''),
-        critical: data['severity'] == 'FIRE_ALERT' || data['severity'] == 'ESCALATED',
+        critical: isCrit,
       );
     }
     refreshAll();
@@ -386,14 +487,19 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Test Screen Action 1: Trigger Fire Alert in Room 1 + Activate Alarms & Robot
-  Future<void> triggerTestRoom1FireAlert() async {
+  /// Test Screen Action 1: Trigger Fire Alert in selected Room + Sound Loud Siren + Activate Robot (with dimensions)
+  Future<void> triggerTestRoom1FireAlert({String roomId = 'ROOM_001'}) async {
     final isAr = locale.languageCode == 'ar';
-    const titleAr = 'FLAMORA — تحذير حريق في Room 1!';
-    const titleEn = 'FLAMORA — FIRE ALERT in Room 1!';
-    const bodyAr = 'تم اكتشاف حريق في Room 1، وتم تفعيل الإنذارات وإرسال أمر تشغيل روبوت الإطفاء.';
-    const bodyEn = 'Fire detected in Room 1! Alarms activated and firefighting robot dispatched.';
+    final roomNumber = roomId.replaceAll('ROOM_00', 'Room ');
+    final dimText = '${apartmentLengthM.toStringAsFixed(1)}×${apartmentWidthM.toStringAsFixed(1)}m';
+    final titleAr = 'FLAMORA — تحذير حريق في $roomNumber!';
+    final titleEn = 'FLAMORA — FIRE ALERT in $roomNumber!';
+    final bodyAr =
+        'تم اكتشاف حريق في $roomNumber، وتم تفعيل صوت الإنذار وإرسال أمر تشغيل روبوت الإطفاء (أبعاد الشقة: $dimText).';
+    final bodyEn =
+        'Fire detected in $roomNumber! Fire siren activated and firefighting robot dispatched (Apartment: $dimText).';
 
+    await PushNotificationService.playFireAlarmSiren();
     await PushNotificationService.showLocalCriticalBanner(
       title: isAr ? titleAr : titleEn,
       body: isAr ? bodyAr : bodyEn,
@@ -410,38 +516,42 @@ class AppState extends ChangeNotifier {
 
     final now = DateTime.now().toUtc();
     const aptId = 'APT_001';
-    const roomId = 'ROOM_001';
     final eventCode = 'TEST_FIRE_${now.millisecondsSinceEpoch}';
     simulationActive = true;
 
-    sensors = [
-      SensorModel(
-        id: 'SENSOR_001',
-        apartmentId: aptId,
-        roomId: roomId,
-        deviceCode: 'SENSOR_001',
-        hardwareModel: 'ESP32_MULTI_DEMO',
-        connectionStatus: 'ONLINE',
-        detectionStatus: 'FIRE ALERT',
-        lastCommunicationAt: now,
-        lastSmokeReading: 620.0,
-        lastTempReading: 68.0,
-        lastCoReading: 85.0,
-        supportsCo: true,
-        consecutiveAbnormalCount: 3,
-        isSimulated: true,
-      ),
-    ];
+    sensors = sensors.map((s) {
+      if (s.roomId == roomId) {
+        return SensorModel(
+          id: s.id,
+          apartmentId: aptId,
+          roomId: s.roomId,
+          deviceCode: s.deviceCode,
+          hardwareModel: s.hardwareModel,
+          connectionStatus: 'ONLINE',
+          detectionStatus: 'FIRE ALERT',
+          lastCommunicationAt: now,
+          lastSmokeReading: 620.0,
+          lastTempReading: 68.0,
+          lastCoReading: 85.0,
+          supportsCo: true,
+          consecutiveAbnormalCount: 3,
+          isSimulated: true,
+        );
+      }
+      return s;
+    }).toList();
 
     robots = [
       RobotModel(
         id: 'ROBOT_001',
         apartmentId: aptId,
         deviceCode: 'ROBOT_001',
-        localIp: '192.168.1.50',
+        localIp: robotLocalIp,
         connectionStatus: 'ONLINE',
         operationalStatus: 'ROBOT_ACTIVATED',
-        currentTask: isAr ? 'تم تفعيل الروبوت والتوجه إلى Room 1' : 'Robot activated & heading to Room 1',
+        currentTask: isAr
+            ? 'تم تفعيل الروبوت نحو $roomNumber (أبعاد الشقة $dimText)'
+            : 'Robot activated toward $roomNumber (Dimensions $dimText)',
         currentEventId: eventCode,
         lastCommunicationAt: now,
         isSimulated: true,
@@ -455,10 +565,10 @@ class AppState extends ChangeNotifier {
         eventCode: eventCode,
         apartmentId: aptId,
         roomId: roomId,
-        sensorId: 'SENSOR_001',
+        sensorId: sensors.where((s) => s.roomId == roomId).firstOrNull?.id ?? 'SENSOR_001',
         severity: 'CONFIRMED',
         status: 'ACTIVE',
-        triggerReason: 'TEST MODE: Room 1 fire + alarm & robot activation',
+        triggerReason: 'TEST MODE: $roomNumber fire + siren & robot ($dimText)',
         smokeAtTrigger: 620.0,
         tempAtTrigger: 68.0,
         coAtTrigger: 85.0,
@@ -487,14 +597,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Test Screen Action 2: Send Civil Defense Contacted Notification
+  /// Test Screen Action 2: Send Civil Defense Contacted Notification with loud siren
   Future<void> triggerTestCivilDefenseAlert() async {
     final isAr = locale.languageCode == 'ar';
     const titleAr = 'FLAMORA — تم التواصل مع الدفاع المدني';
     const titleEn = 'FLAMORA — Civil Defense Contacted';
-    const bodyAr = 'تم تصعيد الطوارئ والتواصل مع الدفاع المدني وإرسال بيانات الشقة وموقع الحريق في Room 1.';
-    const bodyEn = 'Emergency escalated: Civil Defense has been contacted with apartment & Room 1 fire details.';
+    const bodyAr = 'تم تصعيد الطوارئ والتواصل مع الدفاع المدني وإرسال بيانات الشقة وموقع الحريق.';
+    const bodyEn = 'Emergency escalated: Civil Defense has been contacted with apartment & fire location details.';
 
+    await PushNotificationService.playFireAlarmSiren();
     await PushNotificationService.showLocalCriticalBanner(
       title: isAr ? titleAr : titleEn,
       body: isAr ? bodyAr : bodyEn,
@@ -541,8 +652,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Test Screen Action 3: Reset back to normal
+  Future<void> stopAlarmSoundOnly() async {
+    await PushNotificationService.stopFireAlarmSiren();
+  }
+
+  /// Test Screen Action 3: Reset back to normal & stop alarm siren
   Future<void> resetTestAlerts() async {
+    await PushNotificationService.stopFireAlarmSiren();
     if (!isOfflineDemoSession) {
       try {
         await api.triggerSimulation('CLEAR_FIRE');

@@ -12,6 +12,7 @@ class UserModel {
   final bool soundEnabled;
   final bool vibrationEnabled;
   final bool criticalAlertsEnabled;
+  final bool smsAlertsEnabled;
 
   UserModel({
     required this.id,
@@ -23,6 +24,7 @@ class UserModel {
     required this.soundEnabled,
     required this.vibrationEnabled,
     required this.criticalAlertsEnabled,
+    this.smsAlertsEnabled = true,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> j) => UserModel(
@@ -35,6 +37,7 @@ class UserModel {
         soundEnabled: j['sound_enabled'] ?? true,
         vibrationEnabled: j['vibration_enabled'] ?? true,
         criticalAlertsEnabled: j['critical_alerts_enabled'] ?? true,
+        smsAlertsEnabled: j['sms_alerts_enabled'] ?? true,
       );
 }
 

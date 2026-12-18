@@ -141,8 +141,13 @@ class _EmergencyCenterScreenState extends State<EmergencyCenterScreen> {
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(backgroundColor: AppTheme.normalGreen),
                         onPressed: () async {
-                          await state.api.resolveEvent(ev.id, 'Confirmed resolved by owner');
-                          await state.refreshAll();
+                          await state.stopAlarmSoundOnly();
+                          if (!state.isOfflineDemoSession) {
+                            await state.api.resolveEvent(ev.id, 'Confirmed resolved by owner');
+                            await state.refreshAll();
+                          } else {
+                            await state.resetTestAlerts();
+                          }
                         },
                         child: Text(l.t('mark_resolved')),
                       ),

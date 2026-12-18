@@ -28,6 +28,7 @@ class User(Base):
     sound_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     vibration_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     critical_alerts_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    sms_alerts_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     fcm_token: Mapped[str | None] = mapped_column(String(512), nullable=True)
     role: Mapped[str] = mapped_column(String(32), default="owner")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

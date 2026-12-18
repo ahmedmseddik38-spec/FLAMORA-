@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     CIVIL_DEFENSE_API_URL: str = ""
     CIVIL_DEFENSE_API_KEY: str = ""
 
+    # Cloud SMS Gateway (Twilio or Custom HTTP Webhook)
+    SMS_ENABLED: bool = False
+    SMS_PROVIDER: str = "twilio"
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_FROM_NUMBER: str = ""
+    SMS_WEBHOOK_URL: str = ""
+    SMS_WEBHOOK_API_KEY: str = ""
+
     @property
     def floorplan_dir(self) -> Path:
         path = Path(self.FLOORPLAN_STORAGE_DIR)

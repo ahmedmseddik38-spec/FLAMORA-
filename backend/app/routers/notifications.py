@@ -6,10 +6,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import NotificationRecord, User
+from app.notification_service import send_cloud_sms
 from app.schemas import NotificationOut
 from app.security import get_current_user
 
 router = APIRouter(prefix="/api/v1/notifications", tags=["Notifications"])
+
+
+@router.post("/test-sms")
+async def test_cloud_sms(user: Annotated[User, Depends(get_current_user)]):
+    if not user.phone:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No phone number saved on profile")
+    result = await send_cloud_sms(
+        to_phone=user.phone,
+        message="FLAMORA: Test SMS alert from your fire protection cloud server.",
+        is_simulated=False,
+    )
+    return result
 
 
 @router.get("", response_model=list[NotificationOut])

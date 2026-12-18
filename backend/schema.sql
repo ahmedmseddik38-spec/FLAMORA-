@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     sound_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     vibration_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     critical_alerts_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    sms_alerts_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     fcm_token TEXT,
     role TEXT NOT NULL DEFAULT 'owner',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,

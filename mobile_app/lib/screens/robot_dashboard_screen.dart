@@ -5,8 +5,31 @@ import '../core/theme/app_theme.dart';
 import '../providers/app_state.dart';
 import '../widgets/common_widgets.dart';
 
-class RobotDashboardScreen extends StatelessWidget {
+class RobotDashboardScreen extends StatefulWidget {
   const RobotDashboardScreen({super.key});
+
+  @override
+  State<RobotDashboardScreen> createState() => _RobotDashboardScreenState();
+}
+
+class _RobotDashboardScreenState extends State<RobotDashboardScreen> {
+  late final TextEditingController _lengthCtrl;
+  late final TextEditingController _widthCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    _lengthCtrl = TextEditingController(text: state.apartmentLengthM.toStringAsFixed(1));
+    _widthCtrl = TextEditingController(text: state.apartmentWidthM.toStringAsFixed(1));
+  }
+
+  @override
+  void dispose() {
+    _lengthCtrl.dispose();
+    _widthCtrl.dispose();
+    super.dispose();
+  }
 
   static const List<String> _stages = [
     'COMMAND_RECEIVED',
@@ -119,6 +142,72 @@ class RobotDashboardScreen extends StatelessWidget {
                     style: const TextStyle(color: AppTheme.infoBlue, fontSize: 12)),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.straighten_rounded, color: AppTheme.warningAmber),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.t('apartment_dimensions'),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _lengthCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(labelText: l.t('length_m')),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _widthCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(labelText: l.t('width_m')),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${l.t('area_sqm')}: ${state.apartmentAreaSqM.toStringAsFixed(1)} m²',
+                      style: const TextStyle(color: AppTheme.mutedSlate, fontSize: 13),
+                    ),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final len = double.tryParse(_lengthCtrl.text.trim()) ?? state.apartmentLengthM;
+                        final wid = double.tryParse(_widthCtrl.text.trim()) ?? state.apartmentWidthM;
+                        await state.saveApartmentDimensions(len, wid);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l.t('dimensions_saved'))),
+                          );
+                        }
+                      },
+                      child: Text(l.t('save_dimensions')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),

@@ -13,7 +13,7 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="flamora_critical_fire" />
+            android:value="flamora_critical_fire_v2" />
 
         <activity
             android:name=".MainActivity"

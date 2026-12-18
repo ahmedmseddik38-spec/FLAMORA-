@@ -1,16 +1,25 @@
+import 'dart:typed_data';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
+  static final AudioPlayer _sirenPlayer = AudioPlayer();
+  static bool _isSirenPlaying = false;
 
-  static const AndroidNotificationChannel criticalChannel = AndroidNotificationChannel(
-    'flamora_critical_fire',
-    'FLAMORA Critical Fire Alerts',
-    description: 'High-priority alarms for confirmed fires and emergency escalations.',
+  static final Int64List _alarmVibrationPattern = Int64List.fromList([0, 600, 200, 600, 200, 800]);
+
+  static final AndroidNotificationChannel criticalChannel = AndroidNotificationChannel(
+    'flamora_critical_fire_v2',
+    'FLAMORA Critical Fire Alarms',
+    description: 'High-priority fire siren alarms for confirmed fires and emergency escalations.',
     importance: Importance.max,
     playSound: true,
+    sound: const RawResourceAndroidNotificationSound('fire_alarm'),
     enableVibration: true,
+    vibrationPattern: _alarmVibrationPattern,
+    audioAttributesUsage: AudioAttributesUsage.alarm,
   );
 
   static Future<void> initialize({required void Function(String? token) onToken}) async {
@@ -36,11 +45,15 @@ class PushNotificationService {
       FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
         final notif = msg.notification;
         if (notif != null) {
+          final isCrit = (msg.data['severity'] ?? '') == 'FIRE_ALERT' ||
+              (msg.data['severity'] ?? '') == 'ESCALATED';
+          if (isCrit) {
+            playFireAlarmSiren();
+          }
           showLocalCriticalBanner(
             title: notif.title ?? 'FLAMORA',
             body: notif.body ?? '',
-            critical: (msg.data['severity'] ?? '') == 'FIRE_ALERT' ||
-                (msg.data['severity'] ?? '') == 'ESCALATED',
+            critical: isCrit,
           );
         }
       });
@@ -54,6 +67,24 @@ class PushNotificationService {
         _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final granted = await androidPlugin?.requestNotificationsPermission();
     return granted ?? false;
+  }
+
+  static Future<void> playFireAlarmSiren() async {
+    try {
+      await _sirenPlayer.setReleaseMode(ReleaseMode.loop);
+      await _sirenPlayer.setVolume(1.0);
+      await _sirenPlayer.play(AssetSource('sounds/fire_alarm.wav'));
+      _isSirenPlaying = true;
+    } catch (_) {}
+  }
+
+  static Future<void> stopFireAlarmSiren() async {
+    try {
+      if (_isSirenPlaying) {
+        await _sirenPlayer.stop();
+        _isSirenPlaying = false;
+      }
+    } catch (_) {}
   }
 
   static Future<void> showLocalCriticalBanner({
@@ -72,7 +103,12 @@ class PushNotificationService {
           importance: critical ? Importance.max : Importance.high,
           priority: critical ? Priority.max : Priority.high,
           playSound: true,
+          sound: critical ? const RawResourceAndroidNotificationSound('fire_alarm') : null,
           enableVibration: true,
+          vibrationPattern: critical ? _alarmVibrationPattern : null,
+          audioAttributesUsage: critical ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+          category: critical ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
+          fullScreenIntent: critical,
         ),
       ),
     );
