@@ -19,20 +19,24 @@ class SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  color: AppTheme.fireRed.withOpacity(0.16),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppTheme.fireRed, width: 2),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset(
+                  'assets/images/flamora_logo.png',
+                  width: 140,
+                  height: 140,
+                  fit: BoxFit.cover,
                 ),
-                child: const Icon(Icons.local_fire_department_rounded, color: AppTheme.fireRed, size: 52),
               ),
               const SizedBox(height: 20),
               Text(
                 l.t('app_name'),
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.5,
+                  color: AppTheme.ivoryText,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -41,7 +45,8 @@ class SplashScreen extends StatelessWidget {
                 style: const TextStyle(color: AppTheme.mutedSlate, fontSize: 14),
               ),
               const SizedBox(height: 32),
-              if (!state.isInitialized) const CircularProgressIndicator(color: AppTheme.fireRed),
+              if (!state.isInitialized)
+                const CircularProgressIndicator(color: AppTheme.ivoryText),
             ],
           ),
         ),

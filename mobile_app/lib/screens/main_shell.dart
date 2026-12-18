@@ -10,6 +10,7 @@ import 'notifications_history_screen.dart';
 import 'robot_dashboard_screen.dart';
 import 'sensors_dashboard_screen.dart';
 import 'settings_screen.dart';
+import 'test_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -40,12 +41,23 @@ class _MainShellState extends State<MainShell> {
       appBar: AppBar(
         title: Row(
           children: [
-            const Icon(Icons.local_fire_department_rounded, color: AppTheme.fireRed),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset('assets/images/flamora_logo.png', width: 28, height: 28),
+            ),
             const SizedBox(width: 8),
-            Text(l.t('app_name')),
+            Flexible(child: Text(l.t('app_name'), overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TestScreen()),
+            ),
+            icon: const Icon(Icons.science_rounded, color: AppTheme.warningAmber, size: 18),
+            label: const Text('Test', style: TextStyle(color: AppTheme.ivoryText)),
+          ),
           Stack(
             children: [
               IconButton(

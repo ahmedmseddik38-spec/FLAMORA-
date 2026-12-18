@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="#0D1321" />
+        <color android:color="#2B0F0F" />
     </item>
 </layer-list>

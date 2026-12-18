@@ -4,6 +4,7 @@ import '../core/l10n/app_localizations.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/app_state.dart';
 import '../services/notification_service.dart';
+import 'test_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -190,6 +191,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(l.t('simulation_controls'),
                     style: const TextStyle(color: AppTheme.warningAmber, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TestScreen()),
+                    ),
+                    icon: const Icon(Icons.science_rounded),
+                    label: Text(l.t('test_screen_title')),
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,

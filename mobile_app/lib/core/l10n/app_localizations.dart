@@ -121,6 +121,12 @@ class AppLocalizations {
       'sim_clear_fire': 'محاكاة إخماد وعودة الوضع الطبيعي',
       'sim_warning': 'محاكاة تحذير مبكر',
       'backend_url': 'رابط الخادم الخلفي',
+      'test_screen_title': 'اختبار التنبيهات والطوارئ (Test)',
+      'test_screen_desc': 'شاشة إضافية لاختبار إشعارات الحريق والإنذارات والروبوت والتواصل مع الدفاع المدني مباشرة على الموبايل.',
+      'btn_test_fire_room1': 'تجربة حريق في Room 1 وتفعيل الإنذارات والروبوت',
+      'btn_test_civil_defense': 'إرسال إشعار التواصل مع الدفاع المدني',
+      'btn_test_reset': 'إعادة الوضع إلى الطبيعي (مسح التجربة)',
+      'test_done_snack': 'تم إرسال الإشعار وتحديث الحالة بنجاح',
     },
     'en': {
       'app_name': 'FLAMORA',
@@ -226,6 +232,12 @@ class AppLocalizations {
       'sim_clear_fire': 'Simulate Fire Cleared / Normal',
       'sim_warning': 'Simulate Early Warning',
       'backend_url': 'Backend Server URL',
+      'test_screen_title': 'Emergency Notification Test',
+      'test_screen_desc': 'Additional test screen to trigger Room 1 fire alerts, alarms, robot activation, and Civil Defense notifications on your phone.',
+      'btn_test_fire_room1': 'Test Fire in Room 1 + Activate Alarms & Robot',
+      'btn_test_civil_defense': 'Send Civil Defense Contacted Notification',
+      'btn_test_reset': 'Reset Status to Normal',
+      'test_done_snack': 'Notification sent and status updated',
     },
   };
 }

@@ -30,7 +30,28 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     # Import models so metadata is populated before creating tables.
+    from sqlalchemy import select
     from app import models  # noqa: F401
+    from app.security import hash_password
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # Seed pre-registered FLAMORA demo/test account if missing
+    async with AsyncSessionLocal() as session:
+        existing = (
+            await session.execute(
+                select(models.User).where(models.User.email == "flamora754@gmail.com")
+            )
+        ).scalar_one_or_none()
+        if not existing:
+            session.add(
+                models.User(
+                    email="flamora754@gmail.com",
+                    full_name="FLAMORA Owner",
+                    password_hash=hash_password("Flamora1234"),
+                    preferred_language="ar",
+                    role="owner",
+                )
+            )
+            await session.commit()
