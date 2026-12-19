@@ -55,6 +55,14 @@ class AppState extends ChangeNotifier {
   double get apartmentAreaSqM => apartmentLengthM * apartmentWidthM;
 
   Future<void> initialize() async {
+    await PushNotificationService.initialize(onToken: (fcmToken) async {
+      if (fcmToken != null && isAuthenticated && !isOfflineDemoSession) {
+        try {
+          await api.updateProfile({'fcm_token': fcmToken});
+        } catch (_) {}
+      }
+    });
+
     final prefs = await SharedPreferences.getInstance();
     final lang = prefs.getString('language') ?? 'ar';
     locale = Locale(lang);
@@ -93,14 +101,6 @@ class AppState extends ChangeNotifier {
         savedSmsEnabled: prefs.getBool('demo_sms_enabled'),
       );
     }
-
-    await PushNotificationService.initialize(onToken: (fcmToken) async {
-      if (fcmToken != null && isAuthenticated && !isOfflineDemoSession) {
-        try {
-          await api.updateProfile({'fcm_token': fcmToken});
-        } catch (_) {}
-      }
-    });
 
     isInitialized = true;
     notifyListeners();
@@ -499,21 +499,6 @@ class AppState extends ChangeNotifier {
     final bodyEn =
         'Fire detected in $roomNumber! Fire siren activated and firefighting robot dispatched (Apartment: $dimText).';
 
-    await PushNotificationService.playFireAlarmSiren();
-    await PushNotificationService.showLocalCriticalBanner(
-      title: isAr ? titleAr : titleEn,
-      body: isAr ? bodyAr : bodyEn,
-      critical: true,
-    );
-
-    if (!isOfflineDemoSession) {
-      try {
-        await api.triggerSimulation('CONFIRM_FIRE');
-        await refreshAll();
-        return;
-      } catch (_) {}
-    }
-
     final now = DateTime.now().toUtc();
     const aptId = 'APT_001';
     final eventCode = 'TEST_FIRE_${now.millisecondsSinceEpoch}';
@@ -595,6 +580,20 @@ class AppState extends ChangeNotifier {
       ),
     );
     notifyListeners();
+
+    await PushNotificationService.playFireAlarmSiren();
+    await PushNotificationService.showLocalCriticalBanner(
+      title: isAr ? titleAr : titleEn,
+      body: isAr ? bodyAr : bodyEn,
+      critical: true,
+    );
+
+    if (!isOfflineDemoSession) {
+      try {
+        await api.triggerSimulation('CONFIRM_FIRE');
+        await refreshAll();
+      } catch (_) {}
+    }
   }
 
   /// Test Screen Action 2: Send Civil Defense Contacted Notification with loud siren
@@ -604,13 +603,6 @@ class AppState extends ChangeNotifier {
     const titleEn = 'FLAMORA — Civil Defense Contacted';
     const bodyAr = 'تم تصعيد الطوارئ والتواصل مع الدفاع المدني وإرسال بيانات الشقة وموقع الحريق.';
     const bodyEn = 'Emergency escalated: Civil Defense has been contacted with apartment & fire location details.';
-
-    await PushNotificationService.playFireAlarmSiren();
-    await PushNotificationService.showLocalCriticalBanner(
-      title: isAr ? titleAr : titleEn,
-      body: isAr ? bodyAr : bodyEn,
-      critical: true,
-    );
 
     final now = DateTime.now().toUtc();
     if (events.isNotEmpty && events.first.status == 'ACTIVE') {
@@ -650,6 +642,13 @@ class AppState extends ChangeNotifier {
       ),
     );
     notifyListeners();
+
+    await PushNotificationService.playFireAlarmSiren();
+    await PushNotificationService.showLocalCriticalBanner(
+      title: isAr ? titleAr : titleEn,
+      body: isAr ? bodyAr : bodyEn,
+      critical: true,
+    );
   }
 
   Future<void> stopAlarmSoundOnly() async {

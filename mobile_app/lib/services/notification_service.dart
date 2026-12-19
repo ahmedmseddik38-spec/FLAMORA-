@@ -7,6 +7,8 @@ class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
   static final AudioPlayer _sirenPlayer = AudioPlayer();
   static bool _isSirenPlaying = false;
+  static bool _initialized = false;
+  static int _nextNotifId = 100;
 
   static final Int64List _alarmVibrationPattern = Int64List.fromList([0, 600, 200, 600, 200, 800]);
 
@@ -22,13 +24,35 @@ class PushNotificationService {
     audioAttributesUsage: AudioAttributesUsage.alarm,
   );
 
-  static Future<void> initialize({required void Function(String? token) onToken}) async {
+  static const AndroidNotificationChannel fallbackChannel = AndroidNotificationChannel(
+    'flamora_critical_fallback',
+    'FLAMORA Emergency Alerts',
+    description: 'Emergency fire alerts.',
+    importance: Importance.max,
+    playSound: true,
+    enableVibration: true,
+  );
+
+  static Future<void> _ensureInitialized() async {
+    if (_initialized) return;
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _local.initialize(const InitializationSettings(android: androidInit));
 
     final androidPlugin =
         _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await androidPlugin?.createNotificationChannel(criticalChannel);
+    try {
+      await androidPlugin?.createNotificationChannel(criticalChannel);
+    } catch (_) {}
+    try {
+      await androidPlugin?.createNotificationChannel(fallbackChannel);
+    } catch (_) {}
+    _initialized = true;
+  }
+
+  static Future<void> initialize({required void Function(String? token) onToken}) async {
+    try {
+      await _ensureInitialized();
+    } catch (_) {}
 
     try {
       final messaging = FirebaseMessaging.instance;
@@ -63,10 +87,15 @@ class PushNotificationService {
   }
 
   static Future<bool> requestAndroidPermission() async {
-    final androidPlugin =
-        _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    final granted = await androidPlugin?.requestNotificationsPermission();
-    return granted ?? false;
+    try {
+      await _ensureInitialized();
+      final androidPlugin =
+          _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await androidPlugin?.requestNotificationsPermission();
+      return granted ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<void> playFireAlarmSiren() async {
@@ -92,25 +121,48 @@ class PushNotificationService {
     required String body,
     bool critical = true,
   }) async {
-    await _local.show(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      title,
-      body,
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          critical ? criticalChannel.id : 'flamora_alerts',
-          critical ? criticalChannel.name : 'FLAMORA Alerts',
-          importance: critical ? Importance.max : Importance.high,
-          priority: critical ? Priority.max : Priority.high,
-          playSound: true,
-          sound: critical ? const RawResourceAndroidNotificationSound('fire_alarm') : null,
-          enableVibration: true,
-          vibrationPattern: critical ? _alarmVibrationPattern : null,
-          audioAttributesUsage: critical ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
-          category: critical ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
-          fullScreenIntent: critical,
+    await _ensureInitialized();
+    final notifId = _nextNotifId++;
+    try {
+      await _local.show(
+        notifId,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            critical ? criticalChannel.id : fallbackChannel.id,
+            critical ? criticalChannel.name : fallbackChannel.name,
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            sound: critical ? const RawResourceAndroidNotificationSound('fire_alarm') : null,
+            enableVibration: true,
+            vibrationPattern: critical ? _alarmVibrationPattern : null,
+            audioAttributesUsage:
+                critical ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+            category: critical ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
+          ),
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      // Fallback to default sound notification if custom raw sound fails on a device
+      try {
+        await _local.show(
+          notifId,
+          title,
+          body,
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              fallbackChannel.id,
+              fallbackChannel.name,
+              importance: Importance.max,
+              priority: Priority.max,
+              playSound: true,
+              enableVibration: true,
+            ),
+          ),
+        );
+      } catch (_) {}
+    }
   }
 }
